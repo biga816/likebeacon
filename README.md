@@ -123,10 +123,14 @@ The daily limit can be bypassed with `likebeacon.limit.bypass`. Pair cooldowns r
 | --- | --- | --- |
 | `item.prefix` | `""` | Optional prefix for direct-Like announcements and recipient notifications |
 | `item.showDisplayCode` | `false` | Show reaction codes in regular messages and feedback |
-| `effects.enabled` | `true` | Show heart and firework particles to recipients |
+| `effects.received.enabled` | `true` | Show heart and firework particles to players who receive a Like |
+| `effects.milestones.title` | `true` | Show a title to a player who reaches a received-Like milestone |
+| `effects.milestones.sound` | `true` | Play a sound to a player who reaches a received-Like milestone |
 | `notifications.reactionAggregation.enabled` | `true` | Combine reactions to the same feed item into fewer notifications |
 | `notifications.reactionAggregation.quietSeconds` | `3` | Send a batch after this many seconds without another reaction |
 | `notifications.reactionAggregation.maxWaitSeconds` | `10` | Maximum time to wait before sending a batch |
+
+Effects never affect text notifications.
 
 ### Milestone announcements
 
@@ -187,7 +191,7 @@ Every Like is confirmed to the player who sent it and delivered to its recipient
 | First Like on a chat message | Confirmation | Notification | — |
 | Like on an existing feed item | Confirmation | Notification (can be grouped) | — |
 | Item reaches a Like milestone | Announcement with `[♡N]` | — | Announcement with `[♡N]` |
-| Player reaches a received-Like milestone | Announcement | Congratulation | Announcement |
+| Player reaches a received-Like milestone | Announcement | Congratulation with title and sound | Announcement |
 
 - **Grouping** — Likes on the same item that arrive close together are sent to the recipient as one notification. The player who Liked is always confirmed immediately. See [Presentation and notifications](#presentation-and-notifications).
 - **Order** — Milestone announcements are sent after the recipient's notification for the same Likes.

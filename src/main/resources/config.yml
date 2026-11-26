@@ -17,8 +17,16 @@ item:
   # /like log always shows display codes regardless of this setting.
   showDisplayCode: false
 
+# Visual and sound effects. Text notifications are unaffected by these settings.
 effects:
-  enabled: true
+  received:
+    # Show heart and firework particles to players who receive a Like.
+    enabled: true
+  milestones:
+    # Show a title to a player who reaches a received-Like milestone.
+    title: true
+    # Play a sound to a player who reaches a received-Like milestone.
+    sound: true
 
 notifications:
   reactionAggregation:

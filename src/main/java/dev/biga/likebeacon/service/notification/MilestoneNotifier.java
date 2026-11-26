@@ -25,13 +25,15 @@ public final class MilestoneNotifier {
     private static final Logger log = Logger.getLogger(MilestoneNotifier.class.getName());
 
     private final MessageFactory messageFactory;
+    private final LikeEffectService effectService;
     private final PlayerNameResolver playerNameResolver;
     private final MilestoneDetector detector;
     private final BroadcastRateLimiter rateLimiter;
 
-    public MilestoneNotifier(MessageFactory messageFactory, PlayerNameResolver playerNameResolver,
-            MilestoneDetector detector, BroadcastRateLimiter rateLimiter) {
+    public MilestoneNotifier(MessageFactory messageFactory, LikeEffectService effectService,
+            PlayerNameResolver playerNameResolver, MilestoneDetector detector, BroadcastRateLimiter rateLimiter) {
         this.messageFactory = messageFactory;
+        this.effectService = effectService;
         this.playerNameResolver = playerNameResolver;
         this.detector = detector;
         this.rateLimiter = rateLimiter;
@@ -67,8 +69,13 @@ public final class MilestoneNotifier {
     public void notifyPlayerMilestone(UUID playerUuid, long milestone) {
         Player player = Bukkit.getPlayer(playerUuid);
         if (player != null) {
+            Component count = text(Long.toString(milestone));
             player.sendMessage(messageFactory.notification(player.locale(),
-                    "likebeacon.milestone.player.received", text(Long.toString(milestone))));
+                    "likebeacon.milestone.player.received", count));
+            effectService.showMilestoneEffect(player,
+                    Component.text("★ " + milestone).color(NamedTextColor.GOLD),
+                    Component.translatable("likebeacon.milestone.player.subtitle", count)
+                            .color(NamedTextColor.YELLOW));
         }
 
         if (!rateLimiter.tryAcquire()) {

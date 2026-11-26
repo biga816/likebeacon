@@ -124,7 +124,7 @@ public class LikeBeaconPlugin extends JavaPlugin {
         MilestoneConfig milestoneConfig = loadMilestoneConfig();
         MilestoneDetector milestoneDetector = new MilestoneDetector(milestoneConfig);
         MilestoneNotifier milestoneNotifier = new MilestoneNotifier(
-                messageFactory, playerNameResolver, milestoneDetector,
+                messageFactory, effectService, playerNameResolver, milestoneDetector,
                 new BroadcastRateLimiter(milestoneConfig.minIntervalMillis(), System::currentTimeMillis));
         reactionNotificationCoordinator = new ReactionNotificationCoordinator(
                 this, aggregationEnabled, quietSeconds * 1_000L, maxWaitSeconds * 1_000L,
