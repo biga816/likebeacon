@@ -199,7 +199,7 @@ public class LikeBeaconPlugin extends JavaPlugin {
         String path = "notifications.milestones.";
         return MilestoneConfig.of(
                 getConfig().getBoolean(path + "enabled", true),
-                getConfig().getLong(path + "minIntervalSeconds", 30L),
+                getConfig().getLong(path + "minIntervalSeconds", 60L),
                 getConfig().getList(path + "item.thresholds", List.of()),
                 getConfig().getLong(path + "item.directMinThreshold", 10L),
                 getConfig().getLong(path + "item.maxItemAgeHours", 24L),

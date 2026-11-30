@@ -138,13 +138,21 @@ Effects never affect text notifications.
 | Key | Default | Purpose |
 | --- | --- | --- |
 | `notifications.milestones.enabled` | `true` | Announce Like milestones for feed items and players |
-| `notifications.milestones.minIntervalSeconds` | `30` | Minimum seconds between milestone announcements; announcements inside the interval are skipped |
-| `notifications.milestones.item.thresholds` | `[3, 10, 30]` | Like counts that trigger an announcement when an item reaches exactly that value |
+| `notifications.milestones.minIntervalSeconds` | `60` | Minimum seconds between milestone announcements; announcements inside the interval are skipped |
+| `notifications.milestones.item.thresholds` | `[5, 10, 20]` | Like counts that trigger an announcement when an item reaches exactly that value |
 | `notifications.milestones.item.directMinThreshold` | `10` | Skip thresholds below this value for direct Likes, which are already announced when sent |
 | `notifications.milestones.item.maxItemAgeHours` | `24` | Do not announce items older than this many hours; `0` removes the limit |
-| `notifications.milestones.player.thresholds` | `[10, 50, 100, 500]` | Total received Likes that trigger an announcement when a player reaches exactly that value |
+| `notifications.milestones.player.thresholds` | `[30, 100, 300, 1000]` | Total received Likes that trigger an announcement when a player reaches exactly that value |
 
 Thresholds must be whole numbers of 2 or more; invalid values are ignored with a warning in the server log. A direct Like's count includes the sender's initial Like, matching the `[♡N]` count shown in the feed.
+
+The defaults are tuned for servers with about 10–30 players and lean toward fewer announcements. An item can collect at most one Like per player, so item thresholds above your player count are never reached. Every player starts at zero when LikeBeacon is installed, so low player thresholds announce many players at once during the first days. Starting points for other sizes:
+
+| Server size | `item.thresholds` | `player.thresholds` |
+| --- | --- | --- |
+| Up to 10 players | `[3, 5, 10]` | `[10, 30, 100]` |
+| About 10–30 players (default) | `[5, 10, 20]` | `[30, 100, 300, 1000]` |
+| More than 30 players | `[10, 20, 50]` | `[50, 200, 500, 2000]` |
 
 ### Chat Likes
 
