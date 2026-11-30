@@ -4,6 +4,7 @@ import dev.biga.likebeacon.book.LikeBookService;
 import dev.biga.likebeacon.service.feed.LikeLogService;
 import dev.biga.likebeacon.service.feed.RecentService;
 import dev.biga.likebeacon.service.like.LikeService;
+import dev.biga.likebeacon.service.settings.PlayerSettingsService;
 import dev.biga.likebeacon.util.MessageFactory;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
@@ -24,6 +25,8 @@ import java.util.List;
  * <li>{@code /like <player> <reason...>} — send a like to a player</li>
  * <li>{@code /like #<displayCode>} — react to a item by display code</li>
  * <li>{@code /like log} — show the 5 most recent likes</li>
+ * <li>{@code /like notify [on|off]} — show or change whether announcements
+ * about other players' Likes are received</li>
  * </ul>
  *
  * <p>
@@ -32,8 +35,9 @@ import java.util.List;
  * <ol>
  * <li>If the first argument starts with {@code #}, it is treated as a display
  * code.</li>
- * <li>If the first argument is {@code log} (case-insensitive), the log is
- * shown.</li>
+ * <li>If the first argument is a subcommand such as {@code log} or
+ * {@code notify} (case-insensitive), that subcommand runs, even when a player
+ * has the same name.</li>
  * <li>Otherwise, the first argument is treated as a player name.</li>
  * </ol>
  */
@@ -44,14 +48,16 @@ public class LikeCommand implements CommandExecutor, TabCompleter {
     private final LikeLogService logService;
     private final MessageFactory messageFactory;
     private final LikeBookService bookService;
+    private final PlayerSettingsService settingsService;
 
     public LikeCommand(LikeService likeService, RecentService recentService, LikeLogService logService,
-            MessageFactory messageFactory, LikeBookService bookService) {
+            MessageFactory messageFactory, LikeBookService bookService, PlayerSettingsService settingsService) {
         this.likeService = likeService;
         this.recentService = recentService;
         this.logService = logService;
         this.messageFactory = messageFactory;
         this.bookService = bookService;
+        this.settingsService = settingsService;
     }
 
     @Override
@@ -62,7 +68,8 @@ public class LikeCommand implements CommandExecutor, TabCompleter {
         }
 
         if (args.length == 0) {
-            player.sendMessage(messageFactory.usageInfo("like", "displaycode", "feed", "log", "ranking", "mine"));
+            player.sendMessage(messageFactory.usageInfo(
+                    "like", "displaycode", "feed", "log", "ranking", "mine", "notify"));
             return true;
         }
 
@@ -89,6 +96,12 @@ public class LikeCommand implements CommandExecutor, TabCompleter {
         // /like mine — book UI
         if (first.equalsIgnoreCase("mine")) {
             bookService.openMineBook(player);
+            return true;
+        }
+
+        // /like notify [on|off] — announcements about other players' Likes
+        if (first.equalsIgnoreCase("notify")) {
+            handleNotify(player, args);
             return true;
         }
 
@@ -120,6 +133,23 @@ public class LikeCommand implements CommandExecutor, TabCompleter {
         return true;
     }
 
+    private void handleNotify(Player player, String[] args) {
+        if (args.length == 1) {
+            player.sendMessage(messageFactory.info(
+                    settingsService.isBroadcastEnabled(player.getUniqueId())
+                            ? "likebeacon.notify.status.on"
+                            : "likebeacon.notify.status.off"));
+            return;
+        }
+        if (args.length == 2 && args[1].equalsIgnoreCase("on")) {
+            settingsService.setBroadcastEnabled(player, true);
+        } else if (args.length == 2 && args[1].equalsIgnoreCase("off")) {
+            settingsService.setBroadcastEnabled(player, false);
+        } else {
+            player.sendMessage(messageFactory.usageInfo("notify"));
+        }
+    }
+
     @Override
     public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
         if (args.length == 1) {
@@ -135,6 +165,8 @@ public class LikeCommand implements CommandExecutor, TabCompleter {
                 suggestions.add("ranking");
             if ("mine".startsWith(partial))
                 suggestions.add("mine");
+            if ("notify".startsWith(partial))
+                suggestions.add("notify");
 
             // Advertise the display-code syntax without exposing unexplained codes in
             // the initial suggestion list. Once the user enters or selects "#", show
@@ -156,6 +188,12 @@ public class LikeCommand implements CommandExecutor, TabCompleter {
                     .forEach(suggestions::add);
 
             return suggestions;
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("notify")) {
+            String partial = args[1].toLowerCase();
+            return List.of("on", "off").stream()
+                    .filter(option -> option.startsWith(partial))
+                    .toList();
         }
         return List.of();
     }

@@ -2,7 +2,6 @@ package dev.biga.likebeacon.service.notification;
 
 import java.util.UUID;
 import java.util.logging.Logger;
-import java.util.stream.Stream;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -12,7 +11,6 @@ import dev.biga.likebeacon.service.milestone.BroadcastRateLimiter;
 import dev.biga.likebeacon.service.milestone.MilestoneDetector;
 import dev.biga.likebeacon.service.support.PlayerNameResolver;
 import dev.biga.likebeacon.util.MessageFactory;
-import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
@@ -29,14 +27,17 @@ public final class MilestoneNotifier {
     private final PlayerNameResolver playerNameResolver;
     private final MilestoneDetector detector;
     private final BroadcastRateLimiter rateLimiter;
+    private final BroadcastAudience broadcastAudience;
 
     public MilestoneNotifier(MessageFactory messageFactory, LikeEffectService effectService,
-            PlayerNameResolver playerNameResolver, MilestoneDetector detector, BroadcastRateLimiter rateLimiter) {
+            PlayerNameResolver playerNameResolver, MilestoneDetector detector, BroadcastRateLimiter rateLimiter,
+            BroadcastAudience broadcastAudience) {
         this.messageFactory = messageFactory;
         this.effectService = effectService;
         this.playerNameResolver = playerNameResolver;
         this.detector = detector;
         this.rateLimiter = rateLimiter;
+        this.broadcastAudience = broadcastAudience;
     }
 
     /**
@@ -58,7 +59,7 @@ public final class MilestoneNotifier {
 
         Component authorDisplay = text(playerNameResolver.resolve(authorUuid));
         Component initiatorDisplay = text(nameOrResolve(initiatorName, item.initiatorUuid()));
-        everyoneExcept(authorUuid).sendMessage(messageFactory.buildItemMilestoneMessage(
+        broadcastAudience.except(authorUuid).sendMessage(messageFactory.buildItemMilestoneMessage(
                 item, initiatorDisplay, authorDisplay, milestone));
     }
 
@@ -84,17 +85,8 @@ public final class MilestoneNotifier {
             return;
         }
 
-        everyoneExcept(playerUuid).sendMessage(messageFactory.buildPlayerMilestoneMessage(
+        broadcastAudience.except(playerUuid).sendMessage(messageFactory.buildPlayerMilestoneMessage(
                 text(playerNameResolver.resolve(playerUuid)), milestone));
-    }
-
-    private static Audience everyoneExcept(UUID excludedUuid) {
-        return Audience.audience(
-                Stream.concat(
-                        Bukkit.getOnlinePlayers().stream()
-                                .filter(player -> !player.getUniqueId().equals(excludedUuid)),
-                        Stream.of(Bukkit.getConsoleSender()))
-                        .toList());
     }
 
     private String nameOrResolve(String name, UUID uuid) {

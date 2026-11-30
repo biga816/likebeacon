@@ -3,6 +3,7 @@ package dev.biga.likebeacon;
 import dev.biga.likebeacon.book.LikeBookService;
 import dev.biga.likebeacon.command.LikeCommand;
 import dev.biga.likebeacon.listener.ChatLikeListener;
+import dev.biga.likebeacon.listener.PlayerSettingsListener;
 import dev.biga.likebeacon.database.FeedItemRepository;
 import dev.biga.likebeacon.database.ItemStatsRepository;
 import dev.biga.likebeacon.database.DailyLimitRepository;
@@ -10,6 +11,7 @@ import dev.biga.likebeacon.database.DatabaseManager;
 import dev.biga.likebeacon.database.DatabaseReadExecutor;
 import dev.biga.likebeacon.database.DatabaseWriteExecutor;
 import dev.biga.likebeacon.database.ReactionRepository;
+import dev.biga.likebeacon.database.PlayerSettingsRepository;
 import dev.biga.likebeacon.database.PlayerStatsRepository;
 import dev.biga.likebeacon.service.chat.ChatLikeEligibilityService;
 import dev.biga.likebeacon.service.chat.PendingChatService;
@@ -21,12 +23,14 @@ import dev.biga.likebeacon.service.like.LikeService;
 import dev.biga.likebeacon.service.milestone.BroadcastRateLimiter;
 import dev.biga.likebeacon.service.milestone.MilestoneConfig;
 import dev.biga.likebeacon.service.milestone.MilestoneDetector;
+import dev.biga.likebeacon.service.notification.BroadcastAudience;
 import dev.biga.likebeacon.service.notification.LikeEffectService;
 import dev.biga.likebeacon.service.notification.LikeNotificationService;
 import dev.biga.likebeacon.service.notification.MilestoneNotifier;
 import dev.biga.likebeacon.service.notification.ReactionNotificationCoordinator;
 import dev.biga.likebeacon.service.reaction.ChatPromotionService;
 import dev.biga.likebeacon.service.reaction.ReactionService;
+import dev.biga.likebeacon.service.settings.PlayerSettingsService;
 import dev.biga.likebeacon.service.support.PlayerNameResolver;
 import dev.biga.likebeacon.util.I18nService;
 import dev.biga.likebeacon.util.MessageFactory;
@@ -121,18 +125,23 @@ public class LikeBeaconPlugin extends JavaPlugin {
                 "notifications.reactionAggregation.quietSeconds", 3L));
         long maxWaitSeconds = Math.max(quietSeconds, getConfig().getLong(
                 "notifications.reactionAggregation.maxWaitSeconds", 10L));
+        PlayerSettingsService settingsService = new PlayerSettingsService(
+                new PlayerSettingsRepository(), databaseManager, readExecutor, writeExecutor,
+                messageFactory, this, serverId);
+        BroadcastAudience broadcastAudience = new BroadcastAudience(settingsService);
         MilestoneConfig milestoneConfig = loadMilestoneConfig();
         MilestoneDetector milestoneDetector = new MilestoneDetector(milestoneConfig);
         MilestoneNotifier milestoneNotifier = new MilestoneNotifier(
                 messageFactory, effectService, playerNameResolver, milestoneDetector,
-                new BroadcastRateLimiter(milestoneConfig.minIntervalMillis(), System::currentTimeMillis));
+                new BroadcastRateLimiter(milestoneConfig.minIntervalMillis(), System::currentTimeMillis),
+                broadcastAudience);
         reactionNotificationCoordinator = new ReactionNotificationCoordinator(
                 this, aggregationEnabled, quietSeconds * 1_000L, maxWaitSeconds * 1_000L,
                 messageFactory, effectService, milestoneDetector, milestoneNotifier);
         reactionNotificationCoordinator.start();
         LikeNotificationService notificationService = new LikeNotificationService(
                 recentService, messageFactory, effectService, reactionNotificationCoordinator,
-                milestoneDetector, milestoneNotifier);
+                milestoneDetector, milestoneNotifier, broadcastAudience);
         PendingChatService pendingChatService = new PendingChatService(
                 getConfig().getInt("chat.pendingBufferSize", 30));
 
@@ -165,9 +174,13 @@ public class LikeBeaconPlugin extends JavaPlugin {
 
         // 8. Register commands
         LikeCommand likeCommand = new LikeCommand(
-                likeService, recentService, logService, messageFactory, bookService);
+                likeService, recentService, logService, messageFactory, bookService, settingsService);
         getCommand("like").setExecutor(likeCommand);
         getCommand("like").setTabCompleter(likeCommand);
+
+        getServer().getPluginManager().registerEvents(new PlayerSettingsListener(settingsService), this);
+        // Players already online after a reload do not trigger join events.
+        getServer().getOnlinePlayers().forEach(player -> settingsService.load(player.getUniqueId()));
 
         if (getConfig().getBoolean("chat.enabled", false)) {
             ChatLikeEligibilityService eligibility = new ChatLikeEligibilityService(

@@ -1,7 +1,6 @@
 package dev.biga.likebeacon.service.notification;
 
 import java.util.UUID;
-import java.util.stream.Stream;
 
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -11,7 +10,6 @@ import dev.biga.likebeacon.model.FeedItemType;
 import dev.biga.likebeacon.service.feed.RecentService;
 import dev.biga.likebeacon.service.milestone.MilestoneDetector;
 import dev.biga.likebeacon.util.MessageFactory;
-import net.kyori.adventure.audience.Audience;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 
@@ -24,16 +22,19 @@ public final class LikeNotificationService {
     private final ReactionNotificationCoordinator reactionNotificationCoordinator;
     private final MilestoneDetector milestoneDetector;
     private final MilestoneNotifier milestoneNotifier;
+    private final BroadcastAudience broadcastAudience;
 
     public LikeNotificationService(RecentService recentService, MessageFactory messageFactory,
             LikeEffectService effectService, ReactionNotificationCoordinator reactionNotificationCoordinator,
-            MilestoneDetector milestoneDetector, MilestoneNotifier milestoneNotifier) {
+            MilestoneDetector milestoneDetector, MilestoneNotifier milestoneNotifier,
+            BroadcastAudience broadcastAudience) {
         this.recentService = recentService;
         this.messageFactory = messageFactory;
         this.effectService = effectService;
         this.reactionNotificationCoordinator = reactionNotificationCoordinator;
         this.milestoneDetector = milestoneDetector;
         this.milestoneNotifier = milestoneNotifier;
+        this.broadcastAudience = broadcastAudience;
     }
 
     /**
@@ -55,14 +56,7 @@ public final class LikeNotificationService {
 
         Component senderDisplay = Component.text(senderName).color(NamedTextColor.WHITE);
         Component targetDisplay = Component.text(targetName).color(NamedTextColor.WHITE);
-        Audience others = Audience.audience(
-                Stream.concat(
-                        Bukkit.getOnlinePlayers().stream()
-                                .filter(player -> !player.getUniqueId().equals(targetUuid)
-                                        && !player.getUniqueId().equals(senderUuid)),
-                        Stream.of(Bukkit.getConsoleSender()))
-                        .toList());
-        others.sendMessage(messageFactory.buildItemMessage(
+        broadcastAudience.except(senderUuid, targetUuid).sendMessage(messageFactory.buildItemMessage(
                 item, senderDisplay, targetDisplay, -1, false, true, true));
 
         Player target = Bukkit.getPlayer(targetUuid);

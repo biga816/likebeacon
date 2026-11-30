@@ -116,6 +116,18 @@ public class DatabaseManager {
                     )
                     """);
 
+            // ── Player preferences ─────────────────────────────────────────────
+
+            stmt.execute("""
+                    CREATE TABLE IF NOT EXISTS player_settings (
+                        server_id         TEXT NOT NULL,
+                        player_uuid       TEXT NOT NULL,
+                        broadcast_enabled INTEGER NOT NULL DEFAULT 1,
+                        updated_at        INTEGER NOT NULL,
+                        PRIMARY KEY(server_id, player_uuid)
+                    )
+                    """);
+
             stmt.execute("""
                     CREATE TABLE IF NOT EXISTS item_stats (
                         item_id   TEXT PRIMARY KEY,
