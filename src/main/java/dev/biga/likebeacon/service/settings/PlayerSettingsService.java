@@ -62,13 +62,16 @@ public final class PlayerSettingsService {
         broadcastPreferences.remove(playerUuid);
     }
 
-    /** Whether the player receives announcements about other players' Likes. */
+    /**
+     * Whether the player receives supplementary announcements, such as Like
+     * milestones. Direct Like announcements are always delivered.
+     */
     public boolean isBroadcastEnabled(UUID playerUuid) {
         return broadcastPreferences.isEnabled(playerUuid);
     }
 
     /**
-     * Changes whether the player receives server-wide announcements. The new
+     * Changes whether the player receives supplementary announcements. The new
      * value applies immediately and is restored if saving fails.
      */
     public void setBroadcastEnabled(Player player, boolean enabled) {

@@ -59,7 +59,7 @@ public final class MilestoneNotifier {
 
         Component authorDisplay = text(playerNameResolver.resolve(authorUuid));
         Component initiatorDisplay = text(nameOrResolve(initiatorName, item.initiatorUuid()));
-        broadcastAudience.except(authorUuid).sendMessage(messageFactory.buildItemMilestoneMessage(
+        broadcastAudience.optedInExcept(authorUuid).sendMessage(messageFactory.buildItemMilestoneMessage(
                 item, initiatorDisplay, authorDisplay, milestone));
     }
 
@@ -85,7 +85,7 @@ public final class MilestoneNotifier {
             return;
         }
 
-        broadcastAudience.except(playerUuid).sendMessage(messageFactory.buildPlayerMilestoneMessage(
+        broadcastAudience.optedInExcept(playerUuid).sendMessage(messageFactory.buildPlayerMilestoneMessage(
                 text(playerNameResolver.resolve(playerUuid)), milestone));
     }
 

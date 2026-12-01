@@ -6,14 +6,17 @@ import java.util.UUID;
 import java.util.stream.Stream;
 
 import org.bukkit.Bukkit;
+import org.bukkit.entity.Player;
 
 import dev.biga.likebeacon.service.settings.PlayerSettingsService;
 import net.kyori.adventure.audience.Audience;
 
 /**
- * Builds the audience for server-wide announcements: the console and every
- * online player who has not turned announcements off. Must be called on the
- * server main thread.
+ * Builds audiences for server-wide announcements. Core announcements, such as
+ * new direct Likes, reach every online player because they are what others
+ * react to. Supplementary announcements, such as milestones, skip players who
+ * turned them off with {@code /like notify off}. The console receives both.
+ * Must be called on the server main thread.
  */
 public final class BroadcastAudience {
 
@@ -23,15 +26,28 @@ public final class BroadcastAudience {
         this.settingsService = settingsService;
     }
 
-    /** Returns everyone who should see an announcement, except the given players. */
-    public Audience except(UUID... excludedUuids) {
+    /** Returns every online player and the console, except the given players. */
+    public Audience everyoneExcept(UUID... excludedUuids) {
+        return audience(onlinePlayersExcept(excludedUuids));
+    }
+
+    /**
+     * Returns online players who receive supplementary announcements, and the
+     * console, except the given players.
+     */
+    public Audience optedInExcept(UUID... excludedUuids) {
+        return audience(onlinePlayersExcept(excludedUuids)
+                .filter(player -> settingsService.isBroadcastEnabled(player.getUniqueId())));
+    }
+
+    private static Stream<? extends Player> onlinePlayersExcept(UUID... excludedUuids) {
         Set<UUID> excluded = Set.copyOf(Arrays.asList(excludedUuids));
+        return Bukkit.getOnlinePlayers().stream()
+                .filter(player -> !excluded.contains(player.getUniqueId()));
+    }
+
+    private static Audience audience(Stream<? extends Player> players) {
         return Audience.audience(
-                Stream.concat(
-                        Bukkit.getOnlinePlayers().stream()
-                                .filter(player -> !excluded.contains(player.getUniqueId()))
-                                .filter(player -> settingsService.isBroadcastEnabled(player.getUniqueId())),
-                        Stream.of(Bukkit.getConsoleSender()))
-                        .toList());
+                Stream.concat(players, Stream.of(Bukkit.getConsoleSender())).toList());
     }
 }

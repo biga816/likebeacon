@@ -25,8 +25,8 @@ import java.util.List;
  * <li>{@code /like <player> <reason...>} — send a like to a player</li>
  * <li>{@code /like #<displayCode>} — react to a item by display code</li>
  * <li>{@code /like log} — show the 5 most recent likes</li>
- * <li>{@code /like notify [on|off]} — show or change whether announcements
- * about other players' Likes are received</li>
+ * <li>{@code /like notify [on|off]} — show or change whether milestone
+ * announcements are received</li>
  * </ul>
  *
  * <p>
@@ -99,7 +99,7 @@ public class LikeCommand implements CommandExecutor, TabCompleter {
             return true;
         }
 
-        // /like notify [on|off] — announcements about other players' Likes
+        // /like notify [on|off] — milestone announcements
         if (first.equalsIgnoreCase("notify")) {
             handleNotify(player, args);
             return true;

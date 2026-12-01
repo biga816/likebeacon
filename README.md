@@ -91,7 +91,7 @@ All commands require `likebeacon.use`, which is granted to all players by defaul
 | `/like ranking` | Open community rankings |
 | `/like mine` | View your personal statistics |
 | `/like log` | Show the five most recent feed items and their display codes in chat |
-| `/like notify [on\|off]` | Show or change whether you see announcements about Likes between other players |
+| `/like notify [on\|off]` | Show or change whether you see milestone announcements |
 
 Tab completion includes subcommands, online players, and recent display codes after entering or selecting `#`. Subcommand names such as `feed` and `notify` take priority over player names, so a player with one of those names cannot receive a direct Like through `/like`.
 
@@ -206,7 +206,7 @@ Every Like is confirmed to the player who sent it and delivered to its recipient
 - **Order** — Milestone announcements are sent after the recipient's notification for the same Likes.
 - **Rate limit** — Milestone announcements are spaced by a minimum interval. Skipped announcements are not sent later, but the recipient's congratulation still is. See [Milestone announcements](#milestone-announcements).
 - **Direct Like reactions** — For a direct Like from A to B, B is the recipient of later reactions; A is not notified.
-- **Opting out** — Players can stop every "Announcement" in the table with `/like notify off`. Confirmations, notifications for Likes they receive, and their own milestone congratulations still arrive. The choice is saved per server.
+- **Opting out** — Players can stop milestone announcements with `/like notify off`. Direct Like announcements still arrive, because they are how other players discover a Like and react to it. Confirmations, notifications for Likes they receive, and their own milestone congratulations also still arrive. The choice is saved per server.
 
 ### Statistics
 

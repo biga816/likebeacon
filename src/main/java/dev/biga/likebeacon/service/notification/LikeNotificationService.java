@@ -56,7 +56,7 @@ public final class LikeNotificationService {
 
         Component senderDisplay = Component.text(senderName).color(NamedTextColor.WHITE);
         Component targetDisplay = Component.text(targetName).color(NamedTextColor.WHITE);
-        broadcastAudience.except(senderUuid, targetUuid).sendMessage(messageFactory.buildItemMessage(
+        broadcastAudience.everyoneExcept(senderUuid, targetUuid).sendMessage(messageFactory.buildItemMessage(
                 item, senderDisplay, targetDisplay, -1, false, true, true));
 
         Player target = Bukkit.getPlayer(targetUuid);
