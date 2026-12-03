@@ -16,7 +16,7 @@ LikeBeacon is a Minecraft Paper plugin for sharing appreciation in your communit
 - **React again from the feed** — open `/like feed` and click a heart on any direct Like or liked chat message.
 - **Celebrate the community** — browse rankings with `/like ranking` and personal activity with `/like mine`.
 
-The first Like on a chat message adds it to the shared feed. Messages nobody Likes are never stored. Successful Likes provide immediate feedback, notify the recipient, and can play heart and firework particles.
+The first Like on a chat message adds it to the shared feed. Messages nobody Likes are never stored. Successful Likes provide immediate feedback, notify the recipient, and can play heart and firework particles. Popular items and players are announced to the whole server; see [Notifications](#notifications) for who receives what.
 
 ## Book UI
 
@@ -91,8 +91,9 @@ All commands require `likebeacon.use`, which is granted to all players by defaul
 | `/like ranking` | Open community rankings |
 | `/like mine` | View your personal statistics |
 | `/like log` | Show the five most recent feed items and their display codes in chat |
+| `/like notify [on\|off]` | Show or change whether you see milestone announcements |
 
-Tab completion includes subcommands, online players, and recent display codes after entering or selecting `#`.
+Tab completion includes subcommands, online players, and recent display codes after entering or selecting `#`. Subcommand names such as `feed` and `notify` take priority over player names, so a player with one of those names cannot receive a direct Like through `/like`.
 
 ### Permissions
 
@@ -123,10 +124,35 @@ The daily limit can be bypassed with `likebeacon.limit.bypass`. Pair cooldowns r
 | --- | --- | --- |
 | `item.prefix` | `""` | Optional prefix for direct-Like announcements and recipient notifications |
 | `item.showDisplayCode` | `false` | Show reaction codes in regular messages and feedback |
-| `effects.enabled` | `true` | Show heart and firework particles to recipients |
+| `effects.received.enabled` | `true` | Show heart and firework particles to players who receive a Like |
+| `effects.milestones.title` | `true` | Show a title to a player who reaches a received-Like milestone |
+| `effects.milestones.sound` | `true` | Play a sound to a player who reaches a received-Like milestone |
 | `notifications.reactionAggregation.enabled` | `true` | Combine reactions to the same feed item into fewer notifications |
 | `notifications.reactionAggregation.quietSeconds` | `3` | Send a batch after this many seconds without another reaction |
 | `notifications.reactionAggregation.maxWaitSeconds` | `10` | Maximum time to wait before sending a batch |
+
+Effects never affect text notifications.
+
+### Milestone announcements
+
+| Key | Default | Purpose |
+| --- | --- | --- |
+| `notifications.milestones.enabled` | `true` | Announce Like milestones for feed items and players |
+| `notifications.milestones.minIntervalSeconds` | `60` | Minimum seconds between milestone announcements; announcements inside the interval are skipped |
+| `notifications.milestones.item.thresholds` | `[5, 10, 20]` | Like counts that trigger an announcement when an item reaches exactly that value |
+| `notifications.milestones.item.directMinThreshold` | `10` | Skip thresholds below this value for direct Likes, which are already announced when sent |
+| `notifications.milestones.item.maxItemAgeHours` | `24` | Do not announce items older than this many hours; `0` removes the limit |
+| `notifications.milestones.player.thresholds` | `[30, 100, 300, 1000]` | Total received Likes that trigger an announcement when a player reaches exactly that value |
+
+Thresholds must be whole numbers of 2 or more; invalid values are ignored with a warning in the server log. A direct Like's count includes the sender's initial Like, matching the `[♡N]` count shown in the feed.
+
+The defaults are tuned for servers with about 10–30 players and lean toward fewer announcements. An item can collect at most one Like per player, so item thresholds above your player count are never reached. Every player starts at zero when LikeBeacon is installed, so low player thresholds announce many players at once during the first days. Starting points for other sizes:
+
+| Server size | `item.thresholds` | `player.thresholds` |
+| --- | --- | --- |
+| Up to 10 players | `[3, 5, 10]` | `[10, 30, 100]` |
+| About 10–30 players (default) | `[5, 10, 20]` | `[30, 100, 300, 1000]` |
+| More than 30 players | `[10, 20, 50]` | `[50, 200, 500, 2000]` |
 
 ### Chat Likes
 
@@ -166,9 +192,21 @@ Players can then enter `/like #<code>` instead. `/like log` always shows codes, 
 
 ### Notifications
 
-Direct Likes are announced to online players other than the sender and recipient. Chat Likes and later reactions are private to the reacting player and recipient.
+Every Like is confirmed to the player who sent it and delivered to its recipient. Other players hear about Likes only when a direct Like is sent or when an item or player reaches a milestone, so chat stays readable. The table shows who receives what for each event.
 
-The first Like on a chat message is delivered immediately. Later reactions to an existing item can be aggregated, while each reacting player still receives immediate confirmation. For a direct Like from A to B, B remains the recipient of any later reactions.
+| Event | Player who Liked | Recipient | Everyone else |
+| --- | --- | --- | --- |
+| Direct Like sent | Confirmation | Notification | Announcement with `[♡]` |
+| First Like on a chat message | Confirmation | Notification | — |
+| Like on an existing feed item | Confirmation | Notification (can be grouped) | — |
+| Item reaches a Like milestone | Announcement with `[♡N]` | — | Announcement with `[♡N]` |
+| Player reaches a received-Like milestone | Announcement | Congratulation with title and sound | Announcement |
+
+- **Grouping** — Likes on the same item that arrive close together are sent to the recipient as one notification. The player who Liked is always confirmed immediately. See [Presentation and notifications](#presentation-and-notifications).
+- **Order** — Milestone announcements are sent after the recipient's notification for the same Likes.
+- **Rate limit** — Milestone announcements are spaced by a minimum interval. Skipped announcements are not sent later, but the recipient's congratulation still is. See [Milestone announcements](#milestone-announcements).
+- **Direct Like reactions** — For a direct Like from A to B, B is the recipient of later reactions; A is not notified.
+- **Opting out** — Players can stop milestone announcements with `/like notify off`. Direct Like announcements still arrive, because they are how other players discover a Like and react to it. Confirmations, notifications for Likes they receive, and their own milestone congratulations also still arrive. The choice is saved per server.
 
 ### Statistics
 

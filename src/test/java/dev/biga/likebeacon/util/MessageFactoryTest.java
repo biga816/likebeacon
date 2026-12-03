@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
+import net.kyori.adventure.translation.GlobalTranslator;
 
 class MessageFactoryTest {
 
@@ -52,6 +53,44 @@ class MessageFactoryTest {
         Component result = MessageFactory.applyJapaneseWrapping(message, Locale.US);
 
         assertSame(message, result);
+    }
+
+    @Test
+    void itemMilestoneTranslationsRenderInBothLocales() {
+        Component message = Component.translatable(
+                "likebeacon.milestone.item.chat.broadcast",
+                Component.text("Steve"),
+                Component.text("Found a diamond!"),
+                Component.text("10"));
+
+        assertEquals("★ Steve's message \"Found a diamond!\" reached 10 likes!",
+                plainText(GlobalTranslator.render(message, Locale.US)));
+        assertEquals("★ Steve の発言「Found a diamond!」が 10件のいいねを集めました！",
+                plainText(GlobalTranslator.render(message, Locale.JAPAN)));
+    }
+
+    @Test
+    void playerMilestoneTranslationsRenderInBothLocales() {
+        Component message = Component.translatable(
+                "likebeacon.milestone.player.broadcast",
+                Component.text("Steve"),
+                Component.text("50"));
+
+        assertEquals("★ Steve has received 50 likes in total!",
+                plainText(GlobalTranslator.render(message, Locale.US)));
+        assertEquals("★ Steve が累計 50件のいいねを受け取りました！",
+                plainText(GlobalTranslator.render(message, Locale.JAPAN)));
+    }
+
+    @Test
+    void playerMilestoneSubtitleRendersInBothLocales() {
+        Component subtitle = Component.translatable(
+                "likebeacon.milestone.player.subtitle", Component.text("50"));
+
+        assertEquals("50 likes received in total",
+                plainText(GlobalTranslator.render(subtitle, Locale.US)));
+        assertEquals("累計 50件のいいねを受け取りました",
+                plainText(GlobalTranslator.render(subtitle, Locale.JAPAN)));
     }
 
     private static String plainText(Component component) {

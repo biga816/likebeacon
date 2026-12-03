@@ -25,8 +25,8 @@ class ReactionNotificationBatchTest {
     @Test
     void newReactionResetsQuietPeriodButNotMaximumWait() {
         ReactionNotificationBatch batch = batch(0L);
-        batch.addReaction(2L, 2_000L);
-        batch.addReaction(3L, 9_000L);
+        batch.addReaction(2L, ReactionMilestones.NONE, 2_000L);
+        batch.addReaction(3L, ReactionMilestones.NONE, 9_000L);
 
         assertFalse(batch.isDue(9_999L, QUIET_MILLIS, MAX_WAIT_MILLIS));
         assertTrue(batch.isDue(10_000L, QUIET_MILLIS, MAX_WAIT_MILLIS));
@@ -38,10 +38,20 @@ class ReactionNotificationBatchTest {
     @Test
     void quietPeriodUsesMostRecentReactionTime() {
         ReactionNotificationBatch batch = batch(0L);
-        batch.addReaction(2L, 2_000L);
+        batch.addReaction(2L, ReactionMilestones.NONE, 2_000L);
 
         assertFalse(batch.isDue(4_999L, QUIET_MILLIS, MAX_WAIT_MILLIS));
         assertTrue(batch.isDue(5_000L, QUIET_MILLIS, MAX_WAIT_MILLIS));
+    }
+
+    @Test
+    void keepsHighestMilestonesReachedInBatch() {
+        ReactionNotificationBatch batch = batch(0L);
+        batch.addReaction(3L, new ReactionMilestones(3L, 0L), 1_000L);
+        batch.addReaction(10L, new ReactionMilestones(10L, 50L), 2_000L);
+        batch.addReaction(11L, ReactionMilestones.NONE, 3_000L);
+
+        assertEquals(new ReactionMilestones(10L, 50L), batch.milestones());
     }
 
     private static ReactionNotificationBatch batch(long now) {
@@ -49,6 +59,6 @@ class ReactionNotificationBatchTest {
                 "item", "test", "ABCD", 1L,
                 UUID.fromString("00000000-0000-0000-0000-000000000001"),
                 "body", null, null, null, null);
-        return new ReactionNotificationBatch("first-reactor", item, null, 1L, now);
+        return new ReactionNotificationBatch("first-reactor", item, null, 1L, ReactionMilestones.NONE, now);
     }
 }

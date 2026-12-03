@@ -8,7 +8,7 @@ description: "A Minecraft Paper plugin for sharing appreciation through Likes, c
 
 commands:
   like:
-    usage: "/like <player> <reason...> | /like #<code> | /like feed | /like ranking | /like mine | /like log"
+    usage: "/like <player> <reason...> | /like #<code> | /like feed | /like ranking | /like mine | /like log | /like notify <on|off>"
 
 permissions:
   likebeacon.use:

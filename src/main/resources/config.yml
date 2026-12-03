@@ -17,8 +17,16 @@ item:
   # /like log always shows display codes regardless of this setting.
   showDisplayCode: false
 
+# Visual and sound effects. Text notifications are unaffected by these settings.
 effects:
-  enabled: true
+  received:
+    # Show heart and firework particles to players who receive a Like.
+    enabled: true
+  milestones:
+    # Show a title to a player who reaches a received-Like milestone.
+    title: true
+    # Play a sound to a player who reaches a received-Like milestone.
+    sound: true
 
 notifications:
   reactionAggregation:
@@ -27,6 +35,22 @@ notifications:
     quietSeconds: 3
     # Always send by this many seconds after the first Like in the batch.
     maxWaitSeconds: 10
+  # Defaults suit servers with about 10-30 players; see the README for other sizes.
+  milestones:
+    enabled: true
+    # Minimum seconds between server-wide milestone announcements.
+    # Announcements inside this interval are skipped; a player's own congratulation is still sent.
+    minIntervalSeconds: 60
+    item:
+      # Announce when an item's Like count reaches exactly one of these values (2 or more).
+      thresholds: [5, 10, 20]
+      # Direct Likes are already announced when created; skip thresholds below this value for them.
+      directMinThreshold: 10
+      # Do not announce items older than this many hours (0 = no limit).
+      maxItemAgeHours: 24
+    player:
+      # Announce when a player's total received Likes reaches exactly one of these values (2 or more).
+      thresholds: [30, 100, 300, 1000]
 
 chat:
   enabled: true

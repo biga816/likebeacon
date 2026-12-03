@@ -12,20 +12,23 @@ final class ReactionNotificationBatch {
     private long lastAt;
     private long latestReactionCount;
     private long newReactionCount = 1L;
+    private ReactionMilestones milestones;
 
     ReactionNotificationBatch(String firstReactorName, FeedItem item,
-            String initiatorName, long reactionCount, long now) {
+            String initiatorName, long reactionCount, ReactionMilestones milestones, long now) {
         this.firstReactorName = firstReactorName;
         this.item = item;
         this.initiatorName = initiatorName;
         this.latestReactionCount = reactionCount;
+        this.milestones = milestones;
         this.firstAt = now;
         this.lastAt = now;
     }
 
-    void addReaction(long reactionCount, long now) {
+    void addReaction(long reactionCount, ReactionMilestones milestones, long now) {
         newReactionCount++;
         latestReactionCount = reactionCount;
+        this.milestones = this.milestones.merge(milestones);
         lastAt = now;
     }
 
@@ -51,5 +54,10 @@ final class ReactionNotificationBatch {
 
     long newReactionCount() {
         return newReactionCount;
+    }
+
+    /** Highest milestones of each kind reached by reactions in this batch. */
+    ReactionMilestones milestones() {
+        return milestones;
     }
 }
