@@ -46,16 +46,7 @@ public final class PlayerSettingsService {
 
     /** Loads a player's settings into the cache. Until it finishes, defaults apply. */
     public void load(UUID playerUuid) {
-        readExecutor.submit(connection -> repository.isBroadcastEnabled(connection, serverId, playerUuid))
-                .whenComplete((enabled, failure) -> runOnMainThread(() -> {
-                    if (failure != null) {
-                        log.log(Level.WARNING, "Failed to load settings for " + playerUuid
-                                + "; using defaults", AsyncFailures.unwrap(failure));
-                        return;
-                    }
-                    if (Bukkit.getPlayer(playerUuid) != null)
-                        broadcastPreferences.applyLoaded(playerUuid, enabled);
-                }));
+        refresh(playerUuid, "Failed to load settings for " + playerUuid + "; using defaults");
     }
 
     public void unload(UUID playerUuid) {
@@ -72,11 +63,10 @@ public final class PlayerSettingsService {
 
     /**
      * Changes whether the player receives supplementary announcements. The new
-     * value applies immediately and is restored if saving fails.
+     * value applies immediately; if saving fails, the stored value is read back.
      */
     public void setBroadcastEnabled(Player player, boolean enabled) {
         UUID playerUuid = player.getUniqueId();
-        boolean previous = broadcastPreferences.isEnabled(playerUuid);
         broadcastPreferences.set(playerUuid, enabled);
         player.sendMessage(messageFactory.success(
                 enabled ? "likebeacon.notify.enabled" : "likebeacon.notify.disabled"));
@@ -93,10 +83,29 @@ public final class PlayerSettingsService {
                         Player online = Bukkit.getPlayer(playerUuid);
                         if (online == null)
                             return;
-                        broadcastPreferences.set(playerUuid, previous);
                         online.sendMessage(messageFactory.error("likebeacon.error.internal"));
+                        refresh(playerUuid, "Failed to reload settings for " + playerUuid);
                     });
                 });
+    }
+
+    /**
+     * Reads the stored value into the cache unless the player changes the
+     * setting or leaves first. The read waits for saves queued before it, so it
+     * never returns a value older than the player's last committed change.
+     */
+    private void refresh(UUID playerUuid, String failureMessage) {
+        long revision = broadcastPreferences.revision(playerUuid);
+        writeExecutor.submit(() -> null)
+                .thenCompose(ignored -> readExecutor.submit(
+                        connection -> repository.isBroadcastEnabled(connection, serverId, playerUuid)))
+                .whenComplete((enabled, failure) -> runOnMainThread(() -> {
+                    if (failure != null) {
+                        log.log(Level.WARNING, failureMessage, AsyncFailures.unwrap(failure));
+                        return;
+                    }
+                    broadcastPreferences.applyStored(playerUuid, revision, enabled);
+                }));
     }
 
     private void runOnMainThread(Runnable task) {

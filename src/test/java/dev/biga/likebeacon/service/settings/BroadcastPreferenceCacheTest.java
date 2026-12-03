@@ -19,27 +19,51 @@ class BroadcastPreferenceCacheTest {
     }
 
     @Test
-    void appliesLoadedValue() {
-        cache.applyLoaded(PLAYER, false);
+    void appliesStoredValueWhenNothingChanged() {
+        long revision = cache.revision(PLAYER);
 
+        assertTrue(cache.applyStored(PLAYER, revision, false));
         assertFalse(cache.isEnabled(PLAYER));
     }
 
     @Test
-    void loadedValueDoesNotOverwriteChangeMadeWhileLoading() {
+    void storedValueDoesNotOverwriteChangeMadeWhileLoading() {
+        long revision = cache.revision(PLAYER);
         cache.set(PLAYER, false);
-        cache.applyLoaded(PLAYER, true);
 
+        assertFalse(cache.applyStored(PLAYER, revision, true));
         assertFalse(cache.isEnabled(PLAYER));
     }
 
     @Test
-    void removeRestoresDefaultAndAllowsNextLoad() {
-        cache.set(PLAYER, false);
+    void readStartedBeforeLeavingIsIgnoredInNextSession() {
+        long previousSession = cache.revision(PLAYER);
         cache.remove(PLAYER);
 
+        assertFalse(cache.applyStored(PLAYER, previousSession, false));
         assertTrue(cache.isEnabled(PLAYER));
-        cache.applyLoaded(PLAYER, false);
+    }
+
+    @Test
+    void readAfterRejoinIsApplied() {
+        cache.set(PLAYER, false);
+        cache.remove(PLAYER);
+        assertTrue(cache.isEnabled(PLAYER));
+
+        long revision = cache.revision(PLAYER);
+        assertTrue(cache.applyStored(PLAYER, revision, false));
+        assertFalse(cache.isEnabled(PLAYER));
+    }
+
+    @Test
+    void reloadAfterFailedSaveRestoresCommittedValue() {
+        // Two "off" commands: the first save fails, the second succeeds. The
+        // reload started after the failure reads the committed "off".
+        cache.set(PLAYER, false);
+        cache.set(PLAYER, false);
+        long reloadRevision = cache.revision(PLAYER);
+
+        assertTrue(cache.applyStored(PLAYER, reloadRevision, false));
         assertFalse(cache.isEnabled(PLAYER));
     }
 }
