@@ -208,6 +208,8 @@ Every Like is confirmed to the player who sent it and delivered to its recipient
 - **Direct Like reactions** — For a direct Like from A to B, B is the recipient of later reactions; A is not notified.
 - **Opting out** — Players can stop milestone announcements with `/like notify off`. Direct Like announcements still arrive, because they are how other players discover a Like and react to it. Confirmations, notifications for Likes they receive, and their own milestone congratulations also still arrive. The choice is saved per server.
 
+![Notifications](docs/assets/notification.png)
+
 ### Statistics
 
 - **Received** — reactions on the player's direct Likes and chat items
