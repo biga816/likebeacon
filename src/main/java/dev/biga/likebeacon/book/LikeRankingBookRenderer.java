@@ -112,7 +112,7 @@ public class LikeRankingBookRenderer {
                                                 entry.type(), entry.initiatorUuid(), entry.authorUuid(), playerNames,
                                                 viewerUuid, BookComponents.participantLayoutForNumberedItem(
                                                                 entry.reactionCount())));
-                                b.append(BookComponents.buildClickableHeart(code, entry.reactionCount(), alreadyReacted,
+                                b.append(BookComponents.buildClickableHeart(code, entry.itemId(), entry.reactionCount(), alreadyReacted,
                                                 isViewer, tr));
                                 b.append(Component.newline());
                                 b.append(BookComponents.buildReasonLine(entry.bodyText(), reason, "   ",

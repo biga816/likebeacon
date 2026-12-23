@@ -23,6 +23,10 @@ public final class LikeService {
         reactionService.react(sender, displayCode);
     }
 
+    public void react(Player sender, String displayCode, String expectedItemId) {
+        reactionService.react(sender, displayCode, expectedItemId);
+    }
+
     public void react(Player sender) {
         reactionService.react(sender);
     }

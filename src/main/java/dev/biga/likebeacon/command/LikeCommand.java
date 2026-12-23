@@ -108,11 +108,13 @@ public class LikeCommand implements CommandExecutor, TabCompleter {
         // /like #<displayCode> — react by display code (strip the # prefix)
         if (first.startsWith("#")) {
             String displayCode = first.substring(1);
-            if (displayCode.isEmpty()) {
+            if (displayCode.isEmpty() || args.length > 2) {
                 player.sendMessage(messageFactory.usageInfo("displaycode"));
                 return true;
             }
-            likeService.react(player, displayCode);
+            // UI controls also carry their permanent item identity. The short
+            // code alone remains available for manual entry on supported clients.
+            likeService.react(player, displayCode, args.length == 2 ? args[1] : null);
             return true;
         }
 

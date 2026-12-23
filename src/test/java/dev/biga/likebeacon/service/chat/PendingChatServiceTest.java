@@ -74,6 +74,58 @@ class PendingChatServiceTest {
         assertEquals("CCCC", third.pending().displayCode());
     }
 
+    @Test
+    void staleHeartDoesNotConsumeAReplacementPendingChat() {
+        PendingChatService service = new PendingChatService(1);
+        PendingChat original = pending("SAME");
+        service.put(original);
+        service.put(pending("NEXT"));
+        PendingChat replacement = pending("SAME");
+        service.put(replacement);
+
+        assertTrue(service.claim("SAME", original.itemId()).isEmpty());
+        PendingChatService.Owner owner = assertInstanceOf(PendingChatService.Owner.class,
+                service.claim("SAME", replacement.itemId()).orElseThrow());
+        assertSame(replacement, owner.pending());
+    }
+
+    @Test
+    void identityIsCheckedDuringAndAfterPromotion() {
+        PendingChatService service = new PendingChatService(2);
+        PendingChat pending = pending("ABCD");
+        service.put(pending);
+        PendingChatService.Owner owner = assertInstanceOf(PendingChatService.Owner.class,
+                service.claim("ABCD", pending.itemId()).orElseThrow());
+        assertTrue(service.claim("ABCD", "wrong-item").isEmpty());
+        PendingChatService.Joined joined = assertInstanceOf(PendingChatService.Joined.class,
+                service.claim("ABCD", pending.itemId()).orElseThrow());
+
+        FeedItem item = FeedItem.chat(pending.itemId(), "test", "ABCD", pending.createdAt(),
+                pending.authorUuid(), pending.bodyText(), null, null, null, null);
+        service.completePromotion("ABCD", item);
+        assertSame(item, owner.completion().join());
+        assertSame(item, joined.completion().join());
+        assertTrue(service.claim("ABCD", "wrong-item").isEmpty());
+        PendingChatService.Joined completed = assertInstanceOf(PendingChatService.Joined.class,
+                service.claim("ABCD", pending.itemId()).orElseThrow());
+        assertSame(item, completed.completion().join());
+        assertTrue(service.reservedCodes().contains("ABCD"));
+    }
+
+    @Test
+    void completedCodeReservationsAreBounded() {
+        PendingChatService service = new PendingChatService(1);
+        service.put(pending("AAAA"));
+        service.claim("AAAA").orElseThrow();
+        service.completePromotion("AAAA", promotedItem("AAAA"));
+        assertTrue(service.reservedCodes().contains("AAAA"));
+
+        service.put(pending("BBBB"));
+        service.claim("BBBB").orElseThrow();
+        service.completePromotion("BBBB", promotedItem("BBBB"));
+        assertEquals(java.util.Set.of("BBBB"), service.reservedCodes());
+    }
+
     private static PendingChat pending(String code) {
         return new PendingChat(
                 code,

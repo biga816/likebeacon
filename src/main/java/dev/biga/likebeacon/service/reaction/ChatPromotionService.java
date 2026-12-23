@@ -62,7 +62,12 @@ public final class ChatPromotionService {
 
     public void reactToPending(Player reactor, String displayCode,
             BiConsumer<Player, FeedItem> reactToPromotedItem) {
-        var claim = pendingChatService.claim(displayCode);
+        reactToPending(reactor, displayCode, null, reactToPromotedItem);
+    }
+
+    public void reactToPending(Player reactor, String displayCode, String expectedItemId,
+            BiConsumer<Player, FeedItem> reactToPromotedItem) {
+        var claim = pendingChatService.claim(displayCode, expectedItemId);
         if (claim.isEmpty()) {
             reactor.sendMessage(messageFactory.error("likebeacon.error.chat-expired"));
             return;
@@ -99,7 +104,7 @@ public final class ChatPromotionService {
 
         UUID reactorUuid = reactor.getUniqueId();
         String reactorName = reactor.getName();
-        String itemId = UUID.randomUUID().toString();
+        String itemId = pending.itemId();
         long now = System.currentTimeMillis();
         FeedItem item = FeedItem.chat(itemId, serverId, pending.displayCode(), pending.createdAt(),
                 pending.authorUuid(), pending.bodyText(), pending.world(), pending.x(), pending.y(), pending.z());

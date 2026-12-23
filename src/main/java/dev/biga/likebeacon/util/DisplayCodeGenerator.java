@@ -21,7 +21,7 @@ public class DisplayCodeGenerator {
     private static final String CHARSET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
     private static final int CODE_LENGTH = 4;
     private static final int MAX_RETRIES = 10;
-    private static final int RECENT_WINDOW = 100;
+    private static final int RECENT_WINDOW = FeedItemRepository.DISPLAY_CODE_WINDOW;
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private final FeedItemRepository itemRepository;

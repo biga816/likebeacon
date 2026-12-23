@@ -69,8 +69,16 @@ public final class ReactionService {
     }
 
     public void react(Player sender, String displayCode) {
+        react(sender, displayCode, null);
+    }
+
+    /** Clicks carry an identity; manual short codes refer only to recent items. */
+    public void react(Player sender, String displayCode, String expectedItemId) {
         UUID senderUuid = sender.getUniqueId();
-        readExecutor.submit(connection -> itemRepository.findLatestByDisplayCode(serverId, displayCode))
+        readExecutor.submit(connection -> expectedItemId == null
+                ? itemRepository.findLatestByDisplayCode(serverId, displayCode)
+                : itemRepository.findById(serverId, expectedItemId)
+                        .filter(item -> displayCode.equals(item.displayCode())))
                 .whenComplete((item, failure) -> runOnMainThread(() -> {
                     Player online = Bukkit.getPlayer(senderUuid);
                     if (online == null)
@@ -80,7 +88,7 @@ public final class ReactionService {
                                 AsyncFailures.unwrap(failure));
                         online.sendMessage(messageFactory.error("likebeacon.error.internal"));
                     } else if (item.isEmpty()) {
-                        chatPromotionService.reactToPending(online, displayCode, this::reactToItem);
+                        chatPromotionService.reactToPending(online, displayCode, expectedItemId, this::reactToItem);
                     } else {
                         reactToItem(online, item.get());
                     }

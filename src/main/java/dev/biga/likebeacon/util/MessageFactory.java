@@ -73,7 +73,7 @@ public class MessageFactory {
                 .append(buildItemBody(item, senderDisplay, targetDisplay));
 
         return message.append(buildReactSuffix(
-                item.displayCode(), reactionCount, alreadyReacted, clickable, true));
+                item.displayCode(), item.itemId(), reactionCount, alreadyReacted, clickable, true));
     }
 
     /**
@@ -107,7 +107,7 @@ public class MessageFactory {
         }
 
         return message.append(buildReactSuffix(
-                displayCode, reactionCount, alreadyReacted, clickable, showDisplayCode));
+                displayCode, item.itemId(), reactionCount, alreadyReacted, clickable, showDisplayCode));
     }
 
     /**
@@ -132,7 +132,7 @@ public class MessageFactory {
                         senderDisplay, authorDisplay, body, count);
 
         return withPrefix(announcement.color(NamedTextColor.GOLD))
-                .append(buildReactSuffix(item.displayCode(), (int) milestone, false, true, showDisplayCode));
+                .append(buildReactSuffix(item.displayCode(), item.itemId(), (int) milestone, false, true, showDisplayCode));
     }
 
     /**
@@ -166,11 +166,11 @@ public class MessageFactory {
                 .color(NamedTextColor.WHITE);
     }
 
-    public Component buildChatLikeSuffix(String displayCode) {
-        return buildReactSuffix(displayCode, -1, false, true, showDisplayCode);
+    public Component buildChatLikeSuffix(String displayCode, String itemId) {
+        return buildReactSuffix(displayCode, itemId, -1, false, true, showDisplayCode);
     }
 
-    private Component buildReactSuffix(String displayCode, int reactionCount, boolean alreadyReacted,
+    static Component buildReactSuffix(String displayCode, String itemId, int reactionCount, boolean alreadyReacted,
             boolean clickable, boolean displayCodeVisible) {
         String heart = alreadyReacted ? "♥" : "♡";
         String count = reactionCount < 0 ? "" : String.valueOf(reactionCount);
@@ -181,7 +181,7 @@ public class MessageFactory {
         } else if (clickable) {
             reactButton = reactButton
                     .decorate(TextDecoration.UNDERLINED)
-                    .clickEvent(ClickEvent.runCommand("/like #" + displayCode));
+                    .clickEvent(ClickEvent.runCommand("/like #" + displayCode + " " + itemId));
             Component hoverText = Component.translatable("likebeacon.item.react.hover");
             if (displayCodeVisible) {
                 hoverText = hoverText

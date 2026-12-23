@@ -188,6 +188,8 @@ item:
 
 Players can then enter `/like #<code>` instead. `/like log` always shows codes, regardless of this setting.
 
+Manual codes refer to the 100 most recent saved items on this server and currently buffered chat messages. Codes can be reused after leaving these windows; use `/like log` to find a current code. Clickable hearts identify the exact displayed item, so reusing a short code does not redirect a heart to another item.
+
 ![Display code shown next to a Like reaction control](docs/assets/display-code.png)
 
 ### Notifications

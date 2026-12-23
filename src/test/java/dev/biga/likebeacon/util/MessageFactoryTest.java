@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 
 import java.util.Locale;
+import java.util.List;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -91,6 +92,25 @@ class MessageFactoryTest {
                 plainText(GlobalTranslator.render(subtitle, Locale.US)));
         assertEquals("累計 50件のいいねを受け取りました",
                 plainText(GlobalTranslator.render(subtitle, Locale.JAPAN)));
+    }
+
+    @Test
+    void reusedCodeHeartsKeepDistinctTargetsWithoutExposingIdsInTheLabel() {
+        Component oldHeart = MessageFactory.buildReactSuffix("SAME", "old-item", -1, false, true, true);
+        Component newHeart = MessageFactory.buildReactSuffix("SAME", "new-item", -1, false, true, true);
+
+        assertEquals(plainText(oldHeart), plainText(newHeart));
+        assertEquals(List.of("/like #SAME old-item"), commands(oldHeart).toList());
+        assertEquals(List.of("/like #SAME new-item"), commands(newHeart).toList());
+        assertEquals(List.of(), commands(
+                MessageFactory.buildReactSuffix("SAME", "new-item", 1, true, true, true)).toList());
+    }
+
+    private static java.util.stream.Stream<String> commands(Component component) {
+        return java.util.stream.Stream.concat(
+                component.clickEvent() == null ? java.util.stream.Stream.empty()
+                        : java.util.stream.Stream.of(component.clickEvent().value()),
+                component.children().stream().flatMap(MessageFactoryTest::commands));
     }
 
     private static String plainText(Component component) {
