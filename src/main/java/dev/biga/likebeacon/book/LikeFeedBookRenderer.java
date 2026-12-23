@@ -106,7 +106,8 @@ public class LikeFeedBookRenderer {
                                 b.append(BookComponents.buildItemParticipants(
                                                 bc.type(), bc.initiatorUuid(), bc.authorUuid(), playerNames, viewerUuid,
                                                 BookComponents.ParticipantLayout.STANDARD));
-                                b.append(BookComponents.buildClickableHeart(code, count, alreadyReacted, isViewer, tr));
+                                b.append(BookComponents.buildClickableHeart(code, bc.itemId(), count,
+                                                alreadyReacted, isViewer, tr));
                                 b.append(Component.newline());
 
                                 // Line 3: reason (truncated inline, full text on hover)

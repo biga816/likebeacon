@@ -18,6 +18,9 @@ import java.util.UUID;
  */
 public class FeedItemRepository {
 
+    /** Short, reusable codes are only resolved within this many recent stored items. */
+    public static final int DISPLAY_CODE_WINDOW = 100;
+
     private final DatabaseManager databaseManager;
 
     /**
@@ -60,7 +63,8 @@ public class FeedItemRepository {
     }
 
     /**
-     * Finds the most recent item matching the given serverId and displayCode.
+     * Finds a code only among the server's most recent stored items.
+     * Older occurrences must not shadow a new pending chat using the same code.
      *
      * @param serverId    the server ID to scope the lookup
      * @param displayCode the display code to search for
@@ -70,21 +74,38 @@ public class FeedItemRepository {
      */
     public Optional<FeedItem> findLatestByDisplayCode(String serverId, String displayCode) throws SQLException {
         String sql = """
-                SELECT * FROM feed_items
-                WHERE server_id = ?
-                  AND display_code = ?
-                ORDER BY created_at DESC
+                SELECT * FROM (
+                    SELECT * FROM feed_items
+                    WHERE server_id = ?
+                    ORDER BY created_at DESC, item_id DESC
+                    LIMIT ?
+                )
+                WHERE display_code = ?
+                ORDER BY created_at DESC, item_id DESC
                 LIMIT 1
                 """;
         Connection conn = databaseManager.getReadConnection();
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, serverId);
-            ps.setString(2, displayCode);
+            ps.setInt(2, DISPLAY_CODE_WINDOW);
+            ps.setString(3, displayCode);
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     return Optional.of(mapRow(rs));
                 }
                 return Optional.empty();
+            }
+        }
+    }
+
+    /** Resolves a clickable control's permanent identity, scoped to its server. */
+    public Optional<FeedItem> findById(String serverId, String itemId) throws SQLException {
+        String sql = "SELECT * FROM feed_items WHERE server_id = ? AND item_id = ?";
+        try (PreparedStatement ps = databaseManager.getReadConnection().prepareStatement(sql)) {
+            ps.setString(1, serverId);
+            ps.setString(2, itemId);
+            try (ResultSet rs = ps.executeQuery()) {
+                return rs.next() ? Optional.of(mapRow(rs)) : Optional.empty();
             }
         }
     }
@@ -102,7 +123,7 @@ public class FeedItemRepository {
         String sql = """
                 SELECT * FROM feed_items
                 WHERE server_id = ?
-                ORDER BY created_at DESC
+                ORDER BY created_at DESC, item_id DESC
                 LIMIT ?
                 """;
         Connection conn = databaseManager.getReadConnection();
@@ -138,7 +159,7 @@ public class FeedItemRepository {
                   AND item_id IN (
                     SELECT item_id FROM feed_items
                     WHERE server_id = ?
-                    ORDER BY created_at DESC LIMIT ?
+                    ORDER BY created_at DESC, item_id DESC LIMIT ?
                 )
                 LIMIT 1
                 """;

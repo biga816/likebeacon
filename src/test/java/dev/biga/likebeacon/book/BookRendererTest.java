@@ -16,6 +16,7 @@ import dev.biga.likebeacon.model.FeedItemType;
 import dev.biga.likebeacon.model.ItemRankingEntry;
 import dev.biga.likebeacon.util.PlayerTranslator;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 
 class BookRendererTest {
 
@@ -39,6 +40,7 @@ class BookRendererTest {
                 VIEWER, 4, translator());
 
         assertEquals(1, pages.size());
+        assertEquals(List.of("/like #ABCD chat", "/like #EFGH direct"), commands(pages));
     }
 
     @Test
@@ -58,6 +60,18 @@ class BookRendererTest {
                 Set.of(), PLAYER_NAMES, translator());
 
         assertEquals(3, pages.size());
+        assertEquals(List.of("/like #ABCD chat", "/like #EFGH direct"), commands(pages));
+    }
+
+    private static List<String> commands(List<Component> pages) {
+        return pages.stream().flatMap(BookRendererTest::commands).toList();
+    }
+
+    private static java.util.stream.Stream<String> commands(Component component) {
+        ClickEvent click = component.clickEvent();
+        return java.util.stream.Stream.concat(
+                click == null ? java.util.stream.Stream.empty() : java.util.stream.Stream.of(click.value()),
+                component.children().stream().flatMap(BookRendererTest::commands));
     }
 
     private static PlayerTranslator translator() {

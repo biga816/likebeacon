@@ -1,6 +1,7 @@
 package dev.biga.likebeacon.database;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.file.Path;
 import java.util.List;
@@ -62,5 +63,62 @@ class FeedItemRepositoryTest {
 
         assertEquals(List.of("direct-new", "chat"), received);
         assertEquals(List.of("direct-new", "direct-old"), initiated);
+    }
+
+    @Test
+    void manualCodesExpireAfterOneHundredItemsButExactIdentityStillResolves() throws Exception {
+        UUID author = UUID.randomUUID();
+        databaseManager.executeInTransaction(connection -> {
+            repository.save(connection, FeedItem.chat("old", "test", "OLD1", 1L,
+                    author, "old", null, null, null, null));
+            for (int i = 0; i < FeedItemRepository.DISPLAY_CODE_WINDOW - 1; i++) {
+                repository.save(connection, FeedItem.chat("new-" + i, "test", "N" + i, i + 2L,
+                        author, "new", null, null, null, null));
+            }
+            // A different server's activity must not age out this server's codes.
+            repository.save(connection, FeedItem.chat("other", "other", "OLD1", 999L,
+                    author, "other", null, null, null, null));
+        });
+        assertEquals("old", repository.findLatestByDisplayCode("test", "OLD1").orElseThrow().itemId());
+
+        databaseManager.executeInTransaction(connection -> repository.save(connection,
+                FeedItem.chat("one-more", "test", "LAST", 1000L,
+                        author, "last", null, null, null, null)));
+
+        assertTrue(repository.findLatestByDisplayCode("test", "OLD1").isEmpty());
+        assertEquals("old", repository.findById("test", "old").orElseThrow().itemId());
+        assertTrue(repository.findById("other", "old").isEmpty());
+        assertTrue(repository.findById("test", "missing").isEmpty());
+    }
+
+    @Test
+    void reusedCodeCannotRedirectAnIdentityBoundHeart() throws Exception {
+        UUID author = UUID.randomUUID();
+        databaseManager.executeInTransaction(connection -> {
+            repository.save(connection, FeedItem.chat("original", "test", "SAME", 1L,
+                    author, "original", null, null, null, null));
+            repository.save(connection, FeedItem.chat("replacement", "test", "SAME", 2L,
+                    author, "replacement", null, null, null, null));
+        });
+
+        assertEquals("replacement", repository.findLatestByDisplayCode("test", "SAME").orElseThrow().itemId());
+        assertEquals("original", repository.findById("test", "original").orElseThrow().itemId());
+    }
+
+    @Test
+    void allocationAndLookupUseTheSameWindowWhenTimestampsTie() throws Exception {
+        UUID author = UUID.randomUUID();
+        databaseManager.executeInTransaction(connection -> {
+            for (int i = 0; i <= FeedItemRepository.DISPLAY_CODE_WINDOW; i++) {
+                repository.save(connection, FeedItem.chat(String.format("item-%03d", i), "test", "C" + i, 1L,
+                        author, "tie", null, null, null, null));
+            }
+            assertTrue(!repository.existsInRecentByDisplayCode(
+                    connection, "test", "C0", FeedItemRepository.DISPLAY_CODE_WINDOW));
+            assertTrue(repository.existsInRecentByDisplayCode(
+                    connection, "test", "C1", FeedItemRepository.DISPLAY_CODE_WINDOW));
+        });
+        assertTrue(repository.findLatestByDisplayCode("test", "C0").isEmpty());
+        assertEquals("item-001", repository.findLatestByDisplayCode("test", "C1").orElseThrow().itemId());
     }
 }

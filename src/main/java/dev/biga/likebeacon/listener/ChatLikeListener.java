@@ -66,7 +66,7 @@ public class ChatLikeListener implements Listener {
             return;
         }
 
-        Component suffix = messageFactory.buildChatLikeSuffix(pending.displayCode());
+        Component suffix = messageFactory.buildChatLikeSuffix(pending.displayCode(), pending.itemId());
         ChatRenderer previous = event.renderer();
         event.renderer((source, sourceDisplayName, message, viewer) -> {
             try {

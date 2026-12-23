@@ -161,6 +161,7 @@ class BookComponents {
      * has not yet reacted and is not a participant.
      *
      * @param code           the 4-character display code (without {@code #})
+     * @param itemId         permanent identity of the displayed item
      * @param count          current reaction count
      * @param alreadyReacted whether the viewer has already reacted
      * @param isViewer       whether the viewer is sender or target
@@ -168,7 +169,7 @@ class BookComponents {
      *                       use)
      * @return the styled component
      */
-    static Component buildClickableHeart(String code, long count, boolean alreadyReacted,
+    static Component buildClickableHeart(String code, String itemId, long count, boolean alreadyReacted,
             boolean isViewer, PlayerTranslator tr) {
         String symbol = alreadyReacted ? "♥" : "♡";
         Component heart = Component.text("[" + symbol + formatReactionCount(count) + "]")
@@ -176,7 +177,7 @@ class BookComponents {
         if (!alreadyReacted && !isViewer) {
             heart = heart
                     .decorate(TextDecoration.UNDERLINED)
-                    .clickEvent(ClickEvent.runCommand("/like #" + code));
+                    .clickEvent(ClickEvent.runCommand("/like #" + code + " " + itemId));
         }
         return Component.text("").color(NamedTextColor.RED).append(heart);
     }
